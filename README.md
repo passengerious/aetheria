@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🛡️ MarketFinance AI Oracle
 
-## Getting Started
+Інтелектуальна система аналізу маркетингових бюджетів на основі лінійно-функціональної структури штучного інтелекту.
 
-First, run the development server:
+## 🤖 Архітектура та роль файлів
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Проект побудований на взаємодії трьох агентів (Multi-Agent System), де кожен файл виконує свою специфічну роль:
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### ⚙️ Ядро та Логіка
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **`src/lib/ai.ts`**: Конфігурація клієнта OpenRouter. Встановлює базові параметри зв'язку та ідентифікацію додатка.
+- **`src/app/actions/oracle.ts`**: "Серце" системи. Тут прописаний Server Action, який координує роботу трьох моделей:
+  1.  **Штаб (GPT-4o-mini)**: Валідує CSV та створює JSON-Snapshot.
+  2.  **Аналітик (Gemini 1.5 Pro)**: Генерує стратегію у реальному часі.
+  3.  **Senior QA (GPT-4o)**: Проводить фінальний математичний аудит.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 📊 Візуалізація та UI
 
-## Learn More
+- **`src/components/StatsCards.tsx`**: Відображає головні бізнес-метрики (Spend, Conversions, CPA).
+- **`src/components/MarketingChart.tsx`**: Побудований на Recharts, візуалізує тренди витрат та результативності.
+- **`src/components/AnomalyList.tsx`**: Виводить критичні відхилення, знайдені "Штабом".
+- **`src/components/QABadge.tsx`**: Відображає офіційний вердикт від QA-моделі (o1/GPT-4o).
 
-To learn more about Next.js, take a look at the following resources:
+## 🛠 Технологічний стек
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Framework**: Next.js 14 (App Router)
+- **AI SDK**: Vercel AI SDK + OpenRouter
+- **Validation**: Zod (сувора типізація даних)
+- **Styling**: Tailwind CSS + Lucide Icons
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🚀 Швидкий старт
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1.  Встановіть залежності: `npm install`
+2.  Налаштуйте `.env.local` з вашим `OPENROUTER_API_KEY`.
+3.  Запустіть сервер: `npm run dev`
