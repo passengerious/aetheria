@@ -1,11 +1,10 @@
-import { createOpenAI } from '@ai-sdk/openai';
+import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 
-export const openrouter = createOpenAI({
-  baseURL: 'https://openrouter.ai/api/v1',
+export const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
-  // Додаємо кастомні хедери для OpenRouter (гарний тон)
+  // Додаємо хедери сюди, щоб вони автоматично йшли з кожним запитом
   headers: {
-    'HTTP-Referer': 'https://market-finance-oracle.vercel.app', // Твій майбутній URL
-    'X-Title': 'MarketFinance AI Oracle',
+    'HTTP-Referer': 'https://aetheria-museum.app',
+    'X-Title': 'Aetheria: Subconscious Art Museum',
   },
 });

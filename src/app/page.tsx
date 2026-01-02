@@ -1,158 +1,132 @@
 'use client';
 
 import { useState } from 'react';
-import { readStreamableValue } from '@ai-sdk/rsc';
-import { runOracleStrategy } from '@/app/actions/oracle';
-import MarketingChart from '@/components/MarketingChart';
-import StatsCards from '@/components/StatsCards';
-import AnomalyList from '@/components/AnomalyList';
-import QABadge from '@/components/QABadge';
+import { generateSubconsciousArt } from '@/app/actions/aetheria';
+import AetheriaNode from '@/components/canvas/AetheriaNode';
+import SubconsciousInput from '@/components/ui/SubconsciousInput';
+import AetheriaInterpretation from '@/components/ui/AetheriaInterpretation';
+import { Eye, Mountain, RefreshCcw } from 'lucide-react';
 
-/**
- * Описуємо структуру Snapshot для відповідності Zod-схемі з oracle.ts
- */
-interface SnapshotData {
-  summary: string;
-  anomalies: string[];
-  totalStats: {
-    totalSpend: number;
-    totalConversions: number;
-    avgCpa: number;
-  };
-  chartData: Array<{
-    date: string;
-    spend: number;
-    conversions: number;
-  }>;
+// 1. Чіткий інтерфейс для даних арт-об'єкта
+interface AetheriaArtResponse {
+  baseColor: string;
+  emissiveColor: string;
+  scale: [number, number, number];
+  geometry: 'sphere' | 'torus' | 'knot' | 'blob';
+  roughness: number;
+  distort: number;
+  speed: number;
+  interpretation: string;
 }
 
-/**
- * Описуємо структуру аудиту від OpenAI o1
- */
-interface AuditData {
-  passed: boolean;
-  notes: string;
+// Тип для повідомлень історії
+interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
 }
 
-export default function OraclePage() {
-  const [strategy, setStrategy] = useState<string>('');
-  const [snapshot, setSnapshot] = useState<SnapshotData | null>(null);
-  const [audit, setAudit] = useState<AuditData | null>(null);
-  const [status, setStatus] = useState<string>('Завантажте CSV для початку');
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+export default function AetheriaPage() {
+  const [loading, setLoading] = useState<boolean>(false);
+  
+  // 2. Замінюємо <any> на <AetheriaArtResponse | null>
+  const [artData, setArtData] = useState<AetheriaArtResponse | null>(null);
+  
+  const [history, setHistory] = useState<ChatMessage[]>([]);
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsProcessing(true);
-    setStrategy('');
-    setSnapshot(null);
-    setAudit(null);
-
-    const content = await file.text();
-    setStatus('Штаб готує аналіз...');
+  const handleGenerate = async (input: string) => {
+    setLoading(true);
+    
+    const newMessages: ChatMessage[] = [
+      ...history, 
+      { role: 'user', content: input }
+    ];
 
     try {
-      // Викликаємо Server Action
-      const result = await runOracleStrategy(content);
+      // 3. Додаємо приведення типу до результату функції
+      const data = await generateSubconsciousArt(newMessages) as AetheriaArtResponse;
+      setArtData(data);
       
-      // Snapshot з'являється миттєво
-      setSnapshot(result.snapshot);
-      setStatus('Аналітик Gemini генерує стратегію...');
-
-      // Читаємо стрім тексту
-      let fullText = '';
-      for await (const delta of readStreamableValue(result.strategyStream)) {
-        fullText += delta ?? '';
-        setStrategy(fullText);
-      }
-
-      // Після завершення стріму відображаємо аудит від o1
-      setAudit(result.audit);
-      setStatus('Готово! Аналіз завершено.');
+      setHistory([
+        ...newMessages, 
+        { role: 'assistant', content: data.interpretation }
+      ]);
     } catch (error) {
-      console.error('Oracle Error:', error);
-      setStatus('Помилка під час обробки даних.');
+      console.error("Aetheria Sync Error:", error);
     } finally {
-      setIsProcessing(false);
+      setLoading(false);
     }
   };
 
+  const resetArt = () => {
+    setArtData(null);
+    setHistory([]);
+  };
+
   return (
-    <div className="p-4 md:p-12 max-w-7xl mx-auto space-y-8 bg-slate-950 min-h-screen text-white">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-8">
-        <div>
-          <h1 className="text-4xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-emerald-400">
-            MARKET ORACLE
-          </h1>
-          <p className="text-slate-500 text-sm mt-1 uppercase tracking-widest font-bold">
-            Multi-Agent Analysis System
-          </p>
-        </div>
+    <main className="min-h-screen bg-[#02040a] text-slate-200 selection:bg-violet-500/30">
+      <div className="relative z-10 max-w-6xl mx-auto px-6 py-12 flex flex-col items-center">
         
-        <div className="flex items-center gap-4">
-          <label className="relative flex items-center justify-center px-8 py-4 bg-violet-600 hover:bg-violet-500 rounded-2xl font-bold cursor-pointer transition-all active:scale-95 shadow-2xl shadow-violet-500/20 group">
-            <span className="text-sm tracking-widest">UPLOAD REPORT</span>
-            <input type="file" onChange={handleFile} className="hidden" accept=".csv" />
-          </label>
-        </div>
-      </div>
-
-      {/* Status Bar */}
-      <div className="flex items-center gap-3 text-xs font-mono bg-slate-900/50 w-fit px-4 py-2 rounded-full border border-slate-800">
-        <span className={`h-2 w-2 rounded-full ${isProcessing ? 'bg-yellow-500 animate-pulse' : 'bg-emerald-500'}`} />
-        <span className="text-slate-400 uppercase tracking-widest">{status}</span>
-      </div>
-
-      {snapshot && (
-        <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-          
-          {/* 1. Метрики від Штабу */}
-          <StatsCards stats={snapshot.totalStats} />
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Left Column: Visualization & Anomalies */}
-            <div className="lg:col-span-2 space-y-8">
-              <MarketingChart data={snapshot.chartData} />
-              
-              {/* 2. Критичні точки */}
-              <AnomalyList anomalies={snapshot.anomalies} />
+        {/* Header */}
+        <header className="mb-8 text-center animate-in fade-in duration-1000">
+          <div className="flex justify-center mb-4 gap-4">
+            <div className="p-3 rounded-full bg-slate-900 border border-slate-800 shadow-inner">
+              <Mountain className="w-6 h-6 text-violet-400" />
             </div>
-
-            {/* Right Column: Strategy & Audit */}
-            <div className="space-y-6">
-              <div className="p-8 bg-slate-900 rounded-[2rem] border border-slate-800 shadow-2xl relative overflow-hidden h-fit">
-                {/* Decorative background icon */}
-                <div className="absolute top-0 right-0 p-6 opacity-[0.03] pointer-events-none">
-                  <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
-                  </svg>
-                </div>
-                
-                <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
-                   <span className="flex h-6 w-1 bg-emerald-400 rounded-full"></span>
-                   Executive Summary
-                </h2>
-                
-                <div className="prose prose-invert max-w-none text-slate-300 leading-relaxed text-sm whitespace-pre-wrap font-medium">
-                  {strategy || (isProcessing && (
-                    <div className="flex flex-col gap-2 animate-pulse">
-                      <div className="h-4 bg-slate-800 rounded w-full"></div>
-                      <div className="h-4 bg-slate-800 rounded w-5/6"></div>
-                      <div className="h-4 bg-slate-800 rounded w-4/6"></div>
-                    </div>
-                  ))}
-                </div>
-
-                {/* 3. Фінальний вердикт o1 */}
-                {audit && <QABadge audit={audit} />}
-              </div>
-            </div>
+            {history.length > 0 && (
+              <button 
+                onClick={resetArt}
+                className="p-3 rounded-full bg-slate-900 border border-slate-800 hover:border-violet-500/50 transition-colors"
+                title="Очистити пам'ять"
+              >
+                <RefreshCcw className="w-6 h-6 text-slate-500" />
+              </button>
+            )}
           </div>
+          <h1 className="text-4xl font-light tracking-[0.3em] uppercase mb-2">Aetheria</h1>
+        </header>
+
+        {/* 3D Stage */}
+        <div className="w-full mb-8 relative min-h-[600px] flex items-center justify-center">
+          {!artData && !loading && (
+            <div className="text-center py-20 opacity-40">
+              <Eye className="w-12 h-12 mx-auto mb-4" />
+              <p className="font-light tracking-widest uppercase text-xs">Простір готовий до втілення</p>
+            </div>
+          )}
+
+          {loading && (
+            <div className="absolute inset-0 flex items-center justify-center z-20 backdrop-blur-sm">
+              <div className="w-16 h-16 border-t-2 border-violet-500 rounded-full animate-spin" />
+            </div>
+          )}
+
+          {artData && (
+            <div className="w-full transition-opacity duration-1000">
+              <AetheriaNode 
+                baseColor={artData.baseColor} 
+                speed={artData.speed} 
+                distort={artData.distort}
+                geometry={artData.geometry}
+                scaleVector={artData.scale}
+              />
+            </div>
+          )}
         </div>
-      )}
-    </div>
+
+        {/* Interaction Layer */}
+        <section className="w-full max-w-3xl">
+          <SubconsciousInput onGenerate={handleGenerate} loading={loading} />
+          
+          {artData && (
+            <div className="mt-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <AetheriaInterpretation text={artData.interpretation} />
+              <p className="text-[10px] text-center text-slate-600 mt-4 tracking-widest uppercase">
+                Об&apos;єкт пам&apos;ятає ваші попередні слова ({history.length / 2} кроків еволюції)
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
   );
 }
